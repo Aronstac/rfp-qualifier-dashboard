@@ -1,0 +1,54 @@
+.banner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 20px;
+  background: var(--red-bg);
+  border-bottom: 1px solid rgba(239, 68, 68, 0.25);
+  color: var(--red);
+}
+
+.icon {
+  flex-shrink: 0;
+}
+
+.message {
+  flex: 1;
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.retryBtn {
+  padding: 4px 12px;
+  background: rgba(239, 68, 68, 0.15);
+  border: 1px solid rgba(239, 68, 68, 0.3);
+  border-radius: var(--radius-sm);
+  color: var(--red);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.retryBtn:hover {
+  background: rgba(239, 68, 68, 0.25);
+}
+
+.dismissBtn {
+  background: none;
+  border: none;
+  color: var(--red);
+  opacity: 0.7;
+  font-size: 13px;
+  padding: 2px 4px;
+  line-height: 1;
+}
+
+.dismissBtn:hover {
+  opacity: 1;
+}
