@@ -1,0 +1,518 @@
+{
+  "name": "Workflow",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 9
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        48,
+        208
+      ],
+      "id": "f3bf3472-a91a-4743-9b13-e3723016a86d",
+      "name": "Schedule Trigger"
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "rfp-manual-trigger",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        48,
+        -16
+      ],
+      "id": "7b6e698a-00d5-4ba7-af55-dab2c690baf7",
+      "name": "Webhook",
+      "webhookId": "e071d5b0-1134-410b-954f-8f0f0470c639"
+    },
+    {
+      "parameters": {
+        "url": "=https://www.contractsfinder.service.gov.uk/Published/Notices/OCDS/Search?publishedFrom={{ $now.minus({days: 14}).toFormat('yyyy-MM-dd') }}&publishedTo={{ $now.toFormat('yyyy-MM-dd') }}&stages=tender&limit=100",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {}
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        272,
+        -16
+      ],
+      "id": "3706b244-f5d8-469f-9bf5-1f783d1dd611",
+      "name": "HTTP Request"
+    },
+    {
+      "parameters": {
+        "jsCode": "const releases = $input.first().json.releases || [];\n\nconst filtered = releases.filter(r => {\n  const value = r.tender?.value?.amount;\n  const sme = r.tender?.suitability?.sme;\n\n  if (value === undefined || value === null) return false;\n  if (value > 50000) return false;\n  if (sme !== true) return false;\n\n  return true;\n});\n\nreturn filtered.map(r => ({\n  json: {\n    title: r.tender?.title || 'No title',\n    description: r.tender?.description || '',\n    url: r.tender?.documents?.[0]?.url || r.id || '',\n    pubDate: r.date || '',\n    source: 'contractsfinder.gov.uk',\n    buyer: r.buyer?.name || ''\n  }\n}));"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        496,
+        -16
+      ],
+      "id": "35fb9f35-eb41-48fe-a8ea-02d839cc65e8",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        720,
+        -16
+      ],
+      "id": "678ad6f0-3a18-4a09-a6c7-b207a1fd1011",
+      "name": "Loop Over Items"
+    },
+    {
+      "parameters": {
+        "authentication": "serviceAccount",
+        "documentId": {
+          "__rl": true,
+          "value": "1Sg0EHYfD-WxeJk117nwgrPEMp_py0qGr3DNRgt_2PyU",
+          "mode": "list",
+          "cachedResultName": "RFP Qualifier",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1Sg0EHYfD-WxeJk117nwgrPEMp_py0qGr3DNRgt_2PyU/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Лист1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1Sg0EHYfD-WxeJk117nwgrPEMp_py0qGr3DNRgt_2PyU/edit#gid=0"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "url",
+              "lookupValue": "={{ $json.url }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        944,
+        -160
+      ],
+      "id": "2fc6b368-bf1a-4f9f-9daa-32f6e1863fd8",
+      "name": "Get row(s) in sheet",
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleApi": {
+          "id": "94jLpYxxwU6Znx6t",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "dda4f5fe-dcfb-4d7c-863e-f4df08713298",
+              "leftValue": "={{ Object.keys($json).length }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1168,
+        -80
+      ],
+      "id": "49a1c4c2-9669-4ef6-930f-6821dc76aa35",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "gpt-5.4-mini",
+          "mode": "list",
+          "cachedResultName": "GPT-5.4-MINI"
+        },
+        "responses": {
+          "values": [
+            {
+              "role": "system",
+              "content": "You are a tender qualification specialist. Analyze RFPs and return ONLY valid JSON, no markdown, no explanation, no code blocks."
+            },
+            {
+              "content": "=Analyze this tender and return ONLY this JSON structure (no markdown formatting):\n{\n  \"score\": <number 1-10>,\n  \"recommendation\": \"<APPLY | SKIP | REVIEW>\",\n  \"summary\": \"<2-3 sentence summary of what they need>\",\n  \"key_requirements\": \"<main requirements in one line>\",\n  \"deadline_risk\": \"<LOW | MEDIUM | HIGH>\"\n}\n\nScore this tender from 1-10 by adding up these factors:\n\nSCOPE CLARITY (0-4 points):\n+4: Detailed description with specific deliverables and requirements\n+2: General description, some specifics missing\n+0: Vague, one-line, or generic description\n\nDEADLINE (0-3 points):\n+3: 14+ days until deadline\n+2: 7-13 days until deadline\n+1: 3-6 days until deadline\n+0: Under 3 days or deadline passed\n\nACCESS BARRIERS (0-3 points):\n+3: Direct submission, no extra steps\n+2: Requires registration on a portal (MultiQuote, Atamis, SProc, etc.) but otherwise straightforward\n+1: Requires compulsory site visit or pre-qualification call\n+0: Multiple barriers combined (e.g. site visit AND portal registration AND short deadline)\n\nSum the three factors for the final score (max 10, min 0).\n\nrecommendation:\n- score 7-10: APPLY\n- score 4-6: REVIEW\n- score 0-3: SKIP\n\ndeadline_risk should reflect days remaining until tenderPeriod end date relative to today ({{ $now.toFormat('yyyy-MM-dd') }}): 14+ days = LOW, 7-13 days = MEDIUM, under 7 days = HIGH.\n\nTender title: {{ $('Loop Over Items').item.json.title }}\nTender description: {{ $('Loop Over Items').item.json.description }}\nPublished date: {{ $('Loop Over Items').item.json.pubDate }}\nURL: {{ $('Loop Over Items').item.json.url }}"
+            }
+          ]
+        },
+        "builtInTools": {},
+        "options": {
+          "temperature": 1
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 2.3,
+      "position": [
+        1392,
+        -80
+      ],
+      "id": "1eb3a7b1-9fe1-4657-819e-eeba1b53fdc6",
+      "name": "Message a model",
+      "credentials": {
+        "openAiApi": {
+          "id": "W6g9jw49MYIgpF0E",
+          "name": "OpenAI account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const raw = $input.first().json.output[0].content[0].text;\nlet parsed;\ntry {\n  const clean = raw.replace(/```json\\n?/g, '').replace(/```\\n?/g, '').trim();\n  parsed = JSON.parse(clean);\n} catch(e) {\n  parsed = {\n    score: 0,\n    recommendation: \"REVIEW\",\n    summary: \"Parse error\",\n    key_requirements: \"N/A\",\n    deadline_risk: \"UNKNOWN\"\n  };\n}\n\nreturn [{\n  json: {\n    id: Date.now().toString(),\n    title: $('Loop Over Items').item.json.title,\n    source: $('Loop Over Items').item.json.source,\n    url: $('Loop Over Items').item.json.url,\n    published_date: $('Loop Over Items').item.json.pubDate,\n    buyer: $('Loop Over Items').item.json.buyer,\n    score: parsed.score,\n    recommendation: parsed.recommendation,\n    summary: parsed.summary,\n    key_requirements: parsed.key_requirements,\n    deadline_risk: parsed.deadline_risk,\n    processed_at: new Date().toISOString()\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1744,
+        -80
+      ],
+      "id": "e842cffa-a302-4d02-8a88-4bdafdd3f950",
+      "name": "Code in JavaScript1"
+    },
+    {
+      "parameters": {
+        "authentication": "serviceAccount",
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1Sg0EHYfD-WxeJk117nwgrPEMp_py0qGr3DNRgt_2PyU",
+          "mode": "list",
+          "cachedResultName": "RFP Qualifier",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1Sg0EHYfD-WxeJk117nwgrPEMp_py0qGr3DNRgt_2PyU/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Лист1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1Sg0EHYfD-WxeJk117nwgrPEMp_py0qGr3DNRgt_2PyU/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "id": "={{ $json.id }}",
+            "title": "={{ $json.title }}",
+            "source": "={{ $json.source }}",
+            "url": "={{ $json.url }}",
+            "published_date": "={{ $json.published_date }}",
+            "score": "={{ $json.score }}",
+            "recommendation": "={{ $json.recommendation }}",
+            "processed_at": "={{ $json.processed_at }}",
+            "summary": "={{ $json.summary }}",
+            "deadline_risk": "={{ $json.deadline_risk }}",
+            "key_requirements": "={{ $json.key_requirements }}"
+          },
+          "matchingColumns": [
+            "id"
+          ],
+          "schema": [
+            {
+              "id": "id",
+              "displayName": "id",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "title",
+              "displayName": "title",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "source",
+              "displayName": "source",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "url",
+              "displayName": "url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "published_date",
+              "displayName": "published_date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "score",
+              "displayName": "score",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "recommendation",
+              "displayName": "recommendation",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "summary",
+              "displayName": "summary",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "processed_at",
+              "displayName": "processed_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "key_requirements",
+              "displayName": "key_requirements",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "deadline_risk",
+              "displayName": "deadline_risk",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1968,
+        -16
+      ],
+      "id": "a9aa9fc6-b942-40af-8d04-221694e6ab08",
+      "name": "Append row in sheet",
+      "credentials": {
+        "googleApi": {
+          "id": "94jLpYxxwU6Znx6t",
+          "name": "Google Sheets account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Over Items": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Get row(s) in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s) in sheet": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Message a model",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Message a model": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript1": {
+      "main": [
+        [
+          {
+            "node": "Append row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append row in sheet": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "bccd2315-f384-4506-96c6-856cbc70784e",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "2aba2a7339556afe5feec3791f87701a5fcf803b5ee5aaba888bf351b3b74e75"
+  },
+  "nodeGroups": [],
+  "id": "lIgwNNItUXOv6AKr",
+  "tags": []
+}
