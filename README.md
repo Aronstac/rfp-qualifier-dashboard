@@ -41,6 +41,15 @@ cp .env.example .env
 npm install
 npm run dev
 ```
+## n8n Workflow
+
+Import `n8n/workflow.json` into your n8n instance (Workflows → Import from file).
+
+After importing, reconnect your own credentials:
+- Google Sheets Service Account
+- OpenAI API key
+
+Update the Spreadsheet ID in the Google Sheets nodes to point to your own sheet.
 
 ## Environment variables
 
